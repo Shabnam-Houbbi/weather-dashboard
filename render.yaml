@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: five-cities-weather
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      # Secrets: fill these in on the Render dashboard (sync: false = not stored in git)
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_KEY
+        value: project2/daily_weather_5_cities.csv

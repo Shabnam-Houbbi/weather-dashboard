@@ -1,0 +1,15 @@
+# Secrets — never commit
+.streamlit/secrets.toml
+.env
+*.pem
+.aws/
+
+# Data stays in S3, not in the repo
+*.csv
+*.parquet
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
