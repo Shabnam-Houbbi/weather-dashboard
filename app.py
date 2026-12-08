@@ -187,6 +187,7 @@ n_days = df["date"].nunique()
 # ---------------------------------------------------------------------------
 # Introduction
 # ---------------------------------------------------------------------------
+# TODO(me): check the intro matches what the real data shows
 st.title("Five Cities, Five Climates")
 st.markdown(
     "#### How different is everyday weather across the United States?\n"
@@ -251,6 +252,7 @@ with tab_trend:
                       hovertemplate="%{x|%b %d, %Y}<br>%{y:.1f}" + t_unit)
     fig.update_layout(hovermode="x unified")
     st.plotly_chart(style(fig), width="stretch")
+    # TODO(me): rewrite this note in my own words after checking it against the REAL data
     st.markdown(
         "**Read it:** Miami's line is nearly flat — its coldest month is warmer "
         "than Boston's spring. Boston and Denver trace the steepest seasonal "
@@ -315,6 +317,7 @@ with tab_comp:
         fig.update_layout(showlegend=False, title="Average daily sunshine")
         st.plotly_chart(style(fig, 360), width="stretch")
 
+    # TODO(me): rewrite this note in my own words after checking it against the REAL data
     st.markdown(
         "**Read it:** Phoenix is the outlier on both — driest and sunniest. "
         "Seattle's reputation is about *frequency* more than volume: check the "
@@ -350,6 +353,7 @@ with tab_season:
         xgap=2, ygap=2,
     )
     st.plotly_chart(style(fig, 380), width="stretch")
+    # TODO(me): rewrite this note in my own words after checking it against the REAL data
     st.markdown(
         "**Read it:** switch the metric to *Precipitation* — Seattle's rain is "
         "concentrated in Nov–Mar while its summers are nearly dry; Miami flips "
@@ -361,6 +365,7 @@ with tab_season:
 # Takeaway
 # ---------------------------------------------------------------------------
 st.divider()
+# TODO(me): rewrite the takeaway in my own words based on the REAL data
 st.header("Takeaway")
 st.markdown(
     "Averages hide most of the story. **Miami and Phoenix** are both \"warm\", but "
