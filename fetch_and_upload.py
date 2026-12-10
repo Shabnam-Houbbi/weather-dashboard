@@ -44,6 +44,7 @@ DAILY_VARS = [
 ]
 
 API_URL = "https://archive-api.open-meteo.com/v1/archive"
+MAX_TRIES = 4
 
 BUCKET = os.environ.get("S3_BUCKET", "your-bucket-name")
 KEY = os.environ.get("S3_KEY", "project2/daily_weather_5_cities.csv")
@@ -62,8 +63,20 @@ def fetch_city(name: str, lat: float, lon: float) -> pd.DataFrame:
         "wind_speed_unit": "kmh",
         "precipitation_unit": "mm",
     }
-    resp = requests.get(API_URL, params=params, timeout=30)
-    resp.raise_for_status()
+    # The free API is sometimes slow: wait up to 90 s, and retry a few times
+    # with a growing pause before giving up.
+    for attempt in range(1, MAX_TRIES + 1):
+        try:
+            resp = requests.get(API_URL, params=params, timeout=90)
+            resp.raise_for_status()
+            break
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            if attempt == MAX_TRIES:
+                raise
+            wait = 10 * attempt
+            print(f"  {name}: {type(exc).__name__}, retrying in {wait}s "
+                  f"(attempt {attempt}/{MAX_TRIES})")
+            time.sleep(wait)
     daily = resp.json()["daily"]
     df = pd.DataFrame(daily).rename(columns={"time": "date"})
     df.insert(0, "city", name)
@@ -80,7 +93,7 @@ def main() -> None:
     for name, (lat, lon) in CITIES.items():
         print(f"Fetching {name} ...")
         frames.append(fetch_city(name, lat, lon))
-        time.sleep(1)  # be polite to the free API
+        time.sleep(3)  # be polite to the free API
 
     df = pd.concat(frames, ignore_index=True)
     df["sunshine_hours"] = (df.pop("sunshine_duration") / 3600).round(2)
