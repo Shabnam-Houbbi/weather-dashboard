@@ -20,8 +20,9 @@ Plus a KPI row (columns) summarising the current selection.
 U.S./metric unit toggle, and a smoothing control on the trend chart. Every widget changes
 the underlying data that is plotted.
 
-**Design choices:** a fixed qualitative palette per city (a city keeps its color when others
-are filtered out), a single-hue sequential blue for the heatmap, bars anchored at zero, no
+**Design choices:** a fixed color per city in the line chart (a city keeps its color when others
+are filtered out), one neutral color for single-series bar and box/violin charts (the city is
+already labeled on the axis), a single-hue sequential blue for the heatmap, bars anchored at zero, no
 dual axes, recessive gridlines.
 
 ## Architecture

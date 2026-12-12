@@ -46,6 +46,10 @@ SEQUENTIAL_BLUE = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757
 TEXT = "#191919"
 TEXT_MUTED = "#666666"
 GRID = "#e6e6e6"
+# One neutral color for single-series charts (bars, box/violin): the city is
+# already on the axis, so per-city colors would add noise, not information.
+# City colors are kept only where they are needed to tell series apart (line chart).
+BAR_COLOR = "#3d5a80"
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -269,8 +273,8 @@ with tab_dist:
              "so two peaks or a long tail become visible.",
     )
     common = dict(
-        x="city", y=col, color="city",
-        color_discrete_map=CITY_COLORS, category_orders={"city": CITY_ORDER},
+        x="city", y=col, color_discrete_sequence=[BAR_COLOR],
+        category_orders={"city": CITY_ORDER},
         labels={col: f"{metric_label} ({unit})", "city": ""},
     )
     if shape == "Box plot":
@@ -308,8 +312,8 @@ with tab_comp:
     with left:
         d = per_year.sort_values("precip_yr")
         fig = px.bar(
-            d, x="precip_yr", y="city", orientation="h", color="city",
-            color_discrete_map=CITY_COLORS,
+            d, x="precip_yr", y="city", orientation="h",
+            color_discrete_sequence=[BAR_COLOR],
             labels={"precip_yr": f"Precipitation ({p_unit} per year)", "city": ""},
             text=d["precip_yr"].map(lambda v: f"{v:.0f}" if not imperial else f"{v:.1f}"),
         )
@@ -320,8 +324,8 @@ with tab_comp:
     with right:
         d = per_year.sort_values("sun")
         fig = px.bar(
-            d, x="sun", y="city", orientation="h", color="city",
-            color_discrete_map=CITY_COLORS,
+            d, x="sun", y="city", orientation="h",
+            color_discrete_sequence=[BAR_COLOR],
             labels={"sun": "Average sunshine (hours per day)", "city": ""},
             text=d["sun"].map(lambda v: f"{v:.1f}"),
         )
@@ -400,8 +404,10 @@ with st.expander("About this app & methodology"):
   S3. This app reads `s3://…/{KEY}` with boto3 at startup and caches it with
   `@st.cache_data` (24 h TTL), so filtering never re-downloads.
 - **Wet day:** ≥ 1 mm (0.04 in) of precipitation.
-- **Colour:** fixed qualitative palette per city (colour-blind-checked
-  ordering); sequential single-hue blue for the heatmap.
+- **Colour:** a fixed colour per city only in the line chart, where it is
+  needed to tell the five series apart; one neutral colour for single-series
+  bars and box/violin plots (the city is already on the axis); sequential
+  single-hue blue for the heatmap.
 - **Built with** Streamlit, pandas, Plotly, boto3 · deployed on Render.
 """
     )
