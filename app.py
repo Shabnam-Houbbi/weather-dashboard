@@ -259,18 +259,31 @@ with tab_trend:
         "arcs, while Seattle's marine climate keeps it in a narrow, mild band."
     )
 
-# --- 2. Distribution (box plot) --------------------------------------------
+# --- 2. Distribution (box or violin plot) ----------------------------------
 with tab_dist:
     st.subheader(f"How spread out is {metric_label.lower()}?")
-    st.caption("Each box spans the middle 50% of days; the line is the median; "
-               "dots are unusual days. Taller box = less predictable weather.")
-    fig = px.box(
-        df, x="city", y=col, color="city",
+    shape = st.radio(
+        "Chart type", ["Box plot", "Violin plot"], horizontal=True,
+        help="A box plot shows only five numbers (median, quartiles, whiskers). "
+             "A violin plot also shows the full shape of the distribution, "
+             "so two peaks or a long tail become visible.",
+    )
+    common = dict(
+        x="city", y=col, color="city",
         color_discrete_map=CITY_COLORS, category_orders={"city": CITY_ORDER},
-        points="outliers",
         labels={col: f"{metric_label} ({unit})", "city": ""},
     )
-    fig.update_traces(marker=dict(size=4, opacity=0.6), line=dict(width=1.5))
+    if shape == "Box plot":
+        st.caption("Each box spans the middle 50% of days; the line is the median; "
+                   "dots are unusual days. Taller box = less predictable weather.")
+        fig = px.box(df, points="outliers", **common)
+        fig.update_traces(marker=dict(size=4, opacity=0.6), line=dict(width=1.5))
+    else:
+        st.caption("Width shows how many days fall at each value (wider = more "
+                   "common). The small box inside is the same box plot. Look "
+                   "for two bulges (bimodal) or a long thin tail (skew).")
+        fig = px.violin(df, box=True, points=False, **common)
+        fig.update_traces(line=dict(width=1.5), meanline_visible=False)
     fig.update_layout(showlegend=False)
     st.plotly_chart(style(fig), width="stretch")
 

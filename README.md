@@ -10,7 +10,7 @@ An interactive Streamlit data story comparing two years (2023–2024) of daily w
 | Tab | Question | Chart type (category) |
 |---|---|---|
 | Trend over time | How does temperature move through the seasons? | Multi-series line (trend over time) |
-| Distribution | How predictable is each city's weather? | Box plot (distribution) |
+| Distribution | How predictable is each city's weather? | Box or violin plot (toggle) |
 | Rain & sun compared | Which city is wettest / sunniest? | Sorted horizontal bars (amounts / comparison) |
 | Seasonality | When in the year is each city hot or wet? | Month × city heatmap (magnitude, sequential color) |
 
@@ -60,4 +60,4 @@ Use an IAM user whose policy allows only `s3:GetObject` on this one object.
 
 ## Data
 [Open-Meteo Historical Weather API](https://open-meteo.com/) (ERA5 reanalysis), CC BY 4.0.
-3,655 rows × 9 columns.
+3,655 rows × 8 columns.
