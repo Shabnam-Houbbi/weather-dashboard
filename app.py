@@ -282,10 +282,11 @@ with tab_trend:
     st.plotly_chart(style(fig), width="stretch")
     st.markdown(
         "**Read it:** Miami's line is almost flat, and even its coldest month "
-        "(around 70°F) is warmer than a typical May in Boston. Denver and Phoenix "
-        "see the biggest swing from winter to summer, changing by about 50°F. "
-        "Seattle stays inside a narrow, mild range. Try the 30-day average if you "
-        "want to see the seasonal pattern more clearly."
+        "(around 70°F) is warmer than a typical May in Boston, Denver, or Seattle. "
+        "Denver and Phoenix see the biggest swing from winter to summer, changing "
+        "by about 50°F. Seattle's temperature changes less during the year and "
+        "stays mild. Try the 30-day average if you want to see the seasonal "
+        "pattern more clearly."
     )
 
 # --- 2. Distribution (box or violin plot) ----------------------------------
@@ -323,12 +324,16 @@ with tab_dist:
     c1.markdown(f"**Highest median:** {med.idxmax()} ({med.max():.1f} {unit})")
     c2.markdown(f"**Most variable (IQR):** {iqr.idxmax()} ({iqr.max():.1f} {unit})")
     st.markdown(
-        "**Read it:** With *Daily high temperature* selected, Miami has the narrowest "
-        "box, so its daily high is the most predictable here. Denver has the widest "
-        "box, making it the least predictable. Try switching to the violin plot next. "
-        "On the violin plot, Phoenix shows two bulges—one for mild winter days and one "
-        "for very hot summer days. A box plot cannot show this, which is why the app "
-        "offers both views."
+        "**Read it:** With *Daily high temperature* selected, Miami has the shortest "
+        "box, so its daily high is the most predictable here. The few dots below "
+        "Miami's box are unusually cool winter days, with highs of about 61–67°F in "
+        "January and late December. Denver has the tallest box, making it the least "
+        "predictable. Its long lower tail comes from a few very cold winter days: "
+        "during the cold snaps of January 2023 and January 2024, Denver's daily high "
+        "stayed close to 0°F. Try switching to the violin plot next. On the violin "
+        "plot, Phoenix shows two bulges. One is for mild winter days, and the other is "
+        "for very hot summer days. A box plot cannot show this, which is why the app offers both "
+        "views."
     )
 
 # --- 3. Comparison (bar charts) --------------------------------------------
@@ -369,10 +374,11 @@ with tab_comp:
 
     st.markdown(
         "**Read it:** Phoenix is the driest and sunniest city in the group. Seattle "
-        "gets less total rain each year than Boston, but it has more rainy days and "
-        "gets the least sun. That means Seattle's rainy reputation comes from how "
-        "*often* it rains, not how *much*. Miami is the wettest city by both "
-        "measures, yet it still gets plenty of sunshine."
+        "gets less total rain each year than Boston, so you might expect it to be "
+        "sunnier. It is not. Seattle gets less sunshine than Boston (7.8 vs. 8.5 "
+        "hours a day) and has more rainy days. That means Seattle's rainy reputation "
+        "comes from how *often* it rains, not how *much*. Miami is the wettest city "
+        "by both measures, yet it still gets plenty of sunshine."
     )
     wet = per_year.sort_values("wet_share", ascending=False)[["city", "wet_share", "precip_yr"]]
     wet.columns = ["City", "% of days with rain", f"Precip ({p_unit}/yr)"]
@@ -419,7 +425,7 @@ with tab_season:
             )
     st.plotly_chart(style(fig, 380), width="stretch")
     st.markdown(
-        "**Read it:** For temperature, all five cities peak in July, and Phoenix in "
+        "**Read it:** For temperature, all five cities peak around July, and Phoenix in "
         "July is the darkest cell on the chart. Now switch the metric to "
         "*Precipitation*. Most of Seattle's rain falls from November to January, "
         "while July is nearly dry. Miami is rainy in most months and peaks in June. "
@@ -438,7 +444,16 @@ st.markdown(
     "Phoenix is hot, dry, and shifts a lot between day and night. Boston and Denver have "
     "nearly the same average temperature (around 52°F and 50°F), but Denver's day–night "
     "swing is much wider (about 28°F vs. 17°F). Seattle does not get the most rain by "
-    "volume here; it just rains more often and gets the least sun.\n\n"
+    "volume here; it just rains more often than Boston and gets the least sun. So "
+    "less sunshine does not always mean more rain.\n\n"
+    "In my view, a city that is warm or cool overall is not necessarily hard to live "
+    "in. Big temperature changes within a day or between seasons can be more "
+    "uncomfortable. By that measure, Denver and Phoenix may be harder to live in "
+    "than their average temperatures make them look, while Miami and Seattle are "
+    "the steadiest. For "
+    "rain, I would look for a moderate amount: enough rain, but not so much that "
+    "sunny days become rare. That means looking at rainfall and sunshine together, "
+    "not just one of them.\n\n"
     "When comparing places to live, it helps to ask three questions instead of one: "
     "*How warm is it? How much does it change? When does it rain?*\n\n"
     "*These patterns come from just two years of data (2023–2024), so they show recent "
