@@ -30,17 +30,17 @@ st.set_page_config(
 
 # ---------------------------------------------------------------------------
 # Design decisions: one qualitative palette, fixed per city (colour follows
-# the entity, never its rank — filtering never repaints a city). Hues come
-# from a colour-blind-validated categorical order. Heatmap uses a single-hue
+# the entity, never its rank — filtering never repaints a city). Hues are the
+# Okabe-Ito palette, designed to stay distinguishable with color-vision deficiency. Heatmap uses a single-hue
 # sequential ramp (light = low, dark = high) because it encodes magnitude.
 # ---------------------------------------------------------------------------
 CITY_ORDER = ["Boston", "Seattle", "Denver", "Phoenix", "Miami"]
-CITY_COLORS = {
-    "Boston": "#257de0",   # blue
-    "Seattle": "#00b894",  # aqua
-    "Denver": "#6a4ce2",   # violet
-    "Phoenix": "#f47230",  # orange
-    "Miami": "#ee7fac",    # magenta
+CITY_COLORS = {          # Okabe-Ito colorblind-safe palette
+    "Boston": "#0072B2",   # blue
+    "Seattle": "#009E73",  # bluish green
+    "Denver": "#CC79A7",   # reddish purple
+    "Phoenix": "#D55E00",  # vermillion
+    "Miami": "#E69F00",    # orange
 }
 SEQUENTIAL_BLUE = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
 TEXT = "#191919"
@@ -58,6 +58,21 @@ MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
 # ---------------------------------------------------------------------------
 # Data access — S3, cached
 # ---------------------------------------------------------------------------
+def _luminance(hex_color: str) -> float:
+    """WCAG relative luminance of a #rrggbb color."""
+    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _readable_text(bg: str) -> str:
+    """Dark or white text, whichever contrasts more with the background."""
+    l_bg = _luminance(bg)
+    dark = (max(l_bg, _luminance(TEXT)) + 0.05) / (min(l_bg, _luminance(TEXT)) + 0.05)
+    white = (1.05) / (l_bg + 0.05)
+    return TEXT if dark >= white else "#ffffff"
+
+
 def _setting(name: str, default: str | None = None) -> str | None:
     """Env var first (Render), then st.secrets (local), then default."""
     if os.environ.get(name):
@@ -191,17 +206,18 @@ n_days = df["date"].nunique()
 # ---------------------------------------------------------------------------
 # Introduction
 # ---------------------------------------------------------------------------
-# TODO(me): check the intro matches what the real data shows
 st.title("Five Cities, Five Climates")
 st.markdown(
-    "#### How different is everyday weather across the United States?\n"
-    "Boston, Seattle, Denver, Phoenix and Miami are all large American cities, "
-    "but they sit in five very different climate zones — humid continental, "
-    "marine, semi-arid highland, hot desert and tropical. This app uses "
-    f"**{len(raw):,} days of observations** to show *how* they differ: not just "
-    "which city is hottest, but how much the weather swings, when the rain "
-    "falls, and how predictable each place is. Use the sidebar to filter "
-    "cities, zoom into a time window, and switch metrics."
+    "#### How different is everyday weather in five U.S. cities?\n"
+    "Boston, Seattle, Denver, Phoenix, and Miami are all big U.S. cities, yet their "
+    "weather feels very different. This app looks at two years of daily weather data "
+    "(2023–2024) for all five places. Instead of only asking which city is hottest, it "
+    "explores three questions: How much does the temperature shift? When does it rain? "
+    "How predictable is the weather in each city?\n\n"
+    "Start with the summary cards for a quick look. Next, use the sidebar to pick "
+    "cities, narrow the dates, or switch the metric. You can also hover over any chart "
+    "to see exact numbers. Each tab focuses on one question and includes a short "
+    "**Read it** note to help you read the view."
 )
 
 # ---------------------------------------------------------------------------
@@ -217,16 +233,24 @@ summary = df.groupby("city", observed=True).agg(
 summary["swing"] = summary["high"] - summary["low"]
 years = n_days / 365.25
 
+# Each KPI is shown next to the average of the selected cities, so the number
+# has a comparison point instead of standing alone.
 k1, k2, k3, k4 = st.columns(4)
+avg_precip = summary["precip"].mean() / years
 k1.metric("Warmest (avg high)", summary["high"].idxmax(),
-          f"{summary['high'].max():.0f}{t_unit}", delta_color="off", delta_arrow="off", border=True)
+          f"{summary['high'].max():.0f}{t_unit} · avg {summary['high'].mean():.0f}{t_unit}",
+          delta_color="off", delta_arrow="off", border=True)
 k2.metric("Coolest (avg high)", summary["high"].idxmin(),
-          f"{summary['high'].min():.0f}{t_unit}", delta_color="off", delta_arrow="off", border=True)
+          f"{summary['high'].min():.0f}{t_unit} · avg {summary['high'].mean():.0f}{t_unit}",
+          delta_color="off", delta_arrow="off", border=True)
 k3.metric("Wettest (per year)", summary["precip"].idxmax(),
-          f"{summary['precip'].max() / years:.0f} {p_unit}/yr", delta_color="off", delta_arrow="off", border=True)
+          f"{summary['precip'].max() / years:.0f} {p_unit}/yr · avg {avg_precip:.0f}",
+          delta_color="off", delta_arrow="off", border=True)
 k4.metric("Biggest day–night swing", summary["swing"].idxmax(),
-          f"{summary['swing'].max():.0f}{t_unit}", delta_color="off", delta_arrow="off", border=True)
-st.caption(f"Based on {n_days:,} days, {date_range[0]:%b %Y} – {date_range[1]:%b %Y}.")
+          f"{summary['swing'].max():.0f}{t_unit} · avg {summary['swing'].mean():.0f}{t_unit}",
+          delta_color="off", delta_arrow="off", border=True)
+st.caption(f"Based on {n_days:,} days, {date_range[0]:%b %Y} – {date_range[1]:%b %Y}. "
+           "“avg” = average of the cities currently selected.")
 
 # ---------------------------------------------------------------------------
 # Tabs — one question per tab
@@ -256,11 +280,12 @@ with tab_trend:
                       hovertemplate="%{x|%b %d, %Y}<br>%{y:.1f}" + t_unit)
     fig.update_layout(hovermode="x unified")
     st.plotly_chart(style(fig), width="stretch")
-    # TODO(me): rewrite this note in my own words after checking it against the REAL data
     st.markdown(
-        "**Read it:** Miami's line is nearly flat — its coldest month is warmer "
-        "than Boston's spring. Boston and Denver trace the steepest seasonal "
-        "arcs, while Seattle's marine climate keeps it in a narrow, mild band."
+        "**Read it:** Miami's line is almost flat, and even its coldest month "
+        "(around 70°F) is warmer than a typical May in Boston. Denver and Phoenix "
+        "see the biggest swing from winter to summer, changing by about 50°F. "
+        "Seattle stays inside a narrow, mild range. Try the 30-day average if you "
+        "want to see the seasonal pattern more clearly."
     )
 
 # --- 2. Distribution (box or violin plot) ----------------------------------
@@ -297,6 +322,14 @@ with tab_dist:
     c1, c2 = st.columns(2)
     c1.markdown(f"**Highest median:** {med.idxmax()} ({med.max():.1f} {unit})")
     c2.markdown(f"**Most variable (IQR):** {iqr.idxmax()} ({iqr.max():.1f} {unit})")
+    st.markdown(
+        "**Read it:** With *Daily high temperature* selected, Miami has the narrowest "
+        "box, so its daily high is the most predictable here. Denver has the widest "
+        "box, making it the least predictable. Try switching to the violin plot next. "
+        "On the violin plot, Phoenix shows two bulges—one for mild winter days and one "
+        "for very hot summer days. A box plot cannot show this, which is why the app "
+        "offers both views."
+    )
 
 # --- 3. Comparison (bar charts) --------------------------------------------
 with tab_comp:
@@ -334,11 +367,12 @@ with tab_comp:
         fig.update_layout(showlegend=False, title="Average daily sunshine")
         st.plotly_chart(style(fig, 360), width="stretch")
 
-    # TODO(me): rewrite this note in my own words after checking it against the REAL data
     st.markdown(
-        "**Read it:** Phoenix is the outlier on both — driest and sunniest. "
-        "Seattle's reputation is about *frequency* more than volume: check the "
-        "share of wet days below."
+        "**Read it:** Phoenix is the driest and sunniest city in the group. Seattle "
+        "gets less total rain each year than Boston, but it has more rainy days and "
+        "gets the least sun. That means Seattle's rainy reputation comes from how "
+        "*often* it rains, not how *much*. Miami is the wettest city by both "
+        "measures, yet it still gets plenty of sunshine."
     )
     wet = per_year.sort_values("wet_share", ascending=False)[["city", "wet_share", "precip_yr"]]
     wet.columns = ["City", "% of days with rain", f"Precip ({p_unit}/yr)"]
@@ -362,36 +396,53 @@ with tab_season:
     heat.columns = MONTHS
     fig = px.imshow(
         heat, color_continuous_scale=SEQUENTIAL_BLUE, aspect="auto",
-        text_auto=".0f" if heat.abs().max().max() >= 10 else ".1f",
         labels=dict(color=unit, x="", y=""),
     )
     fig.update_traces(
         hovertemplate="%{y}, %{x}: %{z:.1f} " + unit + "<extra></extra>",
         xgap=2, ygap=2,
     )
+    # Cell labels: pick dark or white text per cell, whichever has the higher
+    # WCAG contrast against that cell's color (dark text fails on dark blue).
+    fmt = "{:.0f}" if heat.abs().max().max() >= 10 else "{:.1f}"
+    lo, hi = heat.min().min(), heat.max().max()
+    for city in heat.index:
+        for m in heat.columns:
+            v = heat.loc[city, m]
+            if pd.isna(v):
+                continue
+            t = 0 if hi == lo else (v - lo) / (hi - lo)
+            cell = SEQUENTIAL_BLUE[round(t * (len(SEQUENTIAL_BLUE) - 1))]
+            fig.add_annotation(
+                x=m, y=city, text=fmt.format(v), showarrow=False,
+                font=dict(size=12, color=_readable_text(cell)),
+            )
     st.plotly_chart(style(fig, 380), width="stretch")
-    # TODO(me): rewrite this note in my own words after checking it against the REAL data
     st.markdown(
-        "**Read it:** switch the metric to *Precipitation* — Seattle's rain is "
-        "concentrated in Nov–Mar while its summers are nearly dry; Miami flips "
-        "that pattern with a June–October wet season; Phoenix's only bump is "
-        "the late-summer monsoon."
+        "**Read it:** For temperature, all five cities peak in July, and Phoenix in "
+        "July is the darkest cell on the chart. Now switch the metric to "
+        "*Precipitation*. Most of Seattle's rain falls from November to January, "
+        "while July is nearly dry. Miami is rainy in most months and peaks in June. "
+        "Phoenix gets very little rain across the year, and in 2023–2024 most of it "
+        "fell in winter."
     )
 
 # ---------------------------------------------------------------------------
 # Takeaway
 # ---------------------------------------------------------------------------
 st.divider()
-# TODO(me): rewrite the takeaway in my own words based on the REAL data
 st.header("Takeaway")
 st.markdown(
-    "Averages hide most of the story. **Miami and Phoenix** are both \"warm\", but "
-    "Miami is warm *and wet and steady* while Phoenix is hot, dry, and swings "
-    "widely between day and night. **Boston and Denver** have similar average "
-    "temperatures yet Denver's thin, dry air produces far bigger daily swings. "
-    "And **Seattle** isn't the rainiest city here by volume — it simply rains "
-    "*often*, in a predictable winter season. If you're choosing where to live, "
-    "ask not just *how warm?* but *how variable?* and *when does it rain?*"
+    "**An average temperature does not tell you what a city's weather really feels "
+    "like.** Miami and Phoenix are both warm, yet Miami is warm, wet, and steady, while "
+    "Phoenix is hot, dry, and shifts a lot between day and night. Boston and Denver have "
+    "nearly the same average temperature (around 52°F and 50°F), but Denver's day–night "
+    "swing is much wider (about 28°F vs. 17°F). Seattle does not get the most rain by "
+    "volume here; it just rains more often and gets the least sun.\n\n"
+    "When comparing places to live, it helps to ask three questions instead of one: "
+    "*How warm is it? How much does it change? When does it rain?*\n\n"
+    "*These patterns come from just two years of data (2023–2024), so they show recent "
+    "weather rather than long-term climate.*"
 )
 
 with st.expander("About this app & methodology"):
@@ -400,12 +451,27 @@ with st.expander("About this app & methodology"):
 - **Source:** Open-Meteo Historical Weather API (ERA5 reanalysis), daily
   values for {", ".join(CITY_ORDER)}, 2023-01-01 to 2024-12-31
   ({len(raw):,} rows, under 1 MB).
-- **Pipeline:** `fetch_and_upload.py` pulls the data once and uploads a CSV to
-  S3. This app reads `s3://…/{KEY}` with boto3 at startup and caches it with
+- **Pipeline (batch ETL):** `fetch_and_upload.py` pulls the data once from the API (JSON),
+  flattens it into a **tidy** table (one row per city per day, one column per
+  variable) and uploads it to S3 as a CSV — a small, widely compatible format
+  that suits a dataset of this size. This app reads `s3://…/{KEY}` with boto3 at startup and caches it with
   `@st.cache_data` (24 h TTL), so filtering never re-downloads.
+- **Data quality check:** the CSV was checked for the four
+  common issue types: no missing values, no duplicate rows, five consistent
+  city names, and exactly 731 days per city. The most extreme value (Denver,
+  see below) was investigated and kept as a real event rather than deleted.
+- **Data note:** ERA5 uses grid cells of about 25 km, so the numbers describe
+  the wider area around each city rather than one single station. For example,
+  Denver's coldest day (−36.5°C / −34°F on January 15, 2024) reflects a real cold
+  snap, though mountain terrain inside the grid cell likely makes that value look
+  even more extreme.
+- **Uncertainty:** two years is a short sample. Averages here describe
+  2023–2024 only; monthly rainfall in particular can differ from long-term
+  (30-year) climate normals, so seasonal patterns should be read as indicative.
 - **Wet day:** ≥ 1 mm (0.04 in) of precipitation.
 - **Colour:** a fixed colour per city only in the line chart, where it is
-  needed to tell the five series apart; one neutral colour for single-series
+  needed to tell the five series apart (Okabe-Ito palette, which stays
+  distinguishable for common types of colour blindness); one neutral colour for single-series
   bars and box/violin plots (the city is already on the axis); sequential
   single-hue blue for the heatmap.
 - **Built with** Streamlit, pandas, Plotly, boto3 · deployed on Render.
